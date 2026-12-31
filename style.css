@@ -44,6 +44,7 @@ body {
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
+  overflow-x: hidden;
   transition: background 0.2s ease, color 0.2s ease;
   -webkit-font-smoothing: antialiased;
 }
@@ -72,7 +73,8 @@ body {
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  min-width: 0;
 }
 
 .brand-dot {
@@ -80,12 +82,14 @@ body {
   height: 10px;
   border-radius: 50%;
   background: var(--accent);
+  flex-shrink: 0;
 }
 
 .brand h1 {
   font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 
 .brand-sub {
@@ -95,6 +99,8 @@ body {
   border: 1px solid var(--border);
   padding: 2px 8px;
   border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .deck-select {
@@ -125,19 +131,23 @@ body {
 
 .topbar-actions {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .icon-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 11px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
-  font-size: 0.85rem;
+  font-size: 0.84rem;
+  white-space: nowrap;
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -898,17 +908,83 @@ input[type="password"]:focus {
   z-index: 200;
 }
 
-@media (max-width: 560px) {
-  .flashcard {
-    padding: 22px 20px 26px;
-    min-height: 320px;
+@media (max-width: 640px) {
+  .app-shell {
+    padding: max(14px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom));
   }
+
+  .topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .brand {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .brand-sub {
+    margin-left: auto;
+  }
+
+  .topbar-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr auto auto;
+    gap: 8px;
+  }
+
+  .icon-btn {
+    padding: 8px 10px;
+    font-size: 0.82rem;
+  }
+
+  .controls-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .mode-tabs {
+    width: 100%;
+  }
+
+  .mode-tab {
+    flex: 1;
+    justify-content: center;
+    padding: 8px 6px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  .session-stat {
+    font-size: 0.82rem;
+    padding-left: 2px;
+  }
+
+  .flashcard {
+    padding: 20px 18px 24px;
+    min-height: 310px;
+  }
+
   .action-bar {
     grid-template-columns: 1fr 1fr;
+    gap: 10px;
   }
+
+  .action-btn {
+    padding: 15px 12px;
+    font-size: 0.95rem;
+  }
+
   .action-btn.undo {
     order: 4;
   }
+
+  kbd,
   .shortcut-hint {
     display: none;
   }

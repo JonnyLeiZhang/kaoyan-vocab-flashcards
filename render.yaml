@@ -1,0 +1,10 @@
+# Render Static Site Blueprint (Free, never sleeps)
+services:
+  - type: web
+    name: kaoyan-vocab-flashcards
+    runtime: static
+    staticPublishPath: .
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: public, max-age=3600

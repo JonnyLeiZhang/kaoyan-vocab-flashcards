@@ -1,0 +1,4 @@
+*.jsonl
+*.log
+.DS_Store
+Thumbs.db

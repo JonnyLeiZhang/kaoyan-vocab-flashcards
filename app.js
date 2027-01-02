@@ -19,6 +19,7 @@
     theme: "light",
     autoSpeak: true,
     activeDeck: "kaoyan",
+    nickname: "",
   });
 
   function getTodayStr() {
@@ -471,12 +472,17 @@
   document.addEventListener("keydown", (e) => {
     const modalOpen = !document.getElementById("modalBackdrop").classList.contains("hidden");
     const authOpen = !document.getElementById("authModalBackdrop").classList.contains("hidden");
+    const lbOpen = !document.getElementById("leaderboardModalBackdrop").classList.contains("hidden");
     if (modalOpen) {
       if (e.key === "Escape") closeModal();
       return;
     }
     if (authOpen) {
       if (e.key === "Escape") closeAuthModal();
+      return;
+    }
+    if (lbOpen) {
+      if (e.key === "Escape") closeLeaderboardModal();
       return;
     }
     if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
@@ -509,8 +515,27 @@
   // Modal Logic
   const modalBackdrop = document.getElementById("modalBackdrop");
 
-  function openModal() {
+  function switchModalTab(panelName) {
+    document.querySelectorAll(".modal-tab").forEach((t) => {
+      t.classList.toggle("active", t.dataset.panel === panelName);
+    });
+    document.querySelectorAll(".modal-panel").forEach((p) => {
+      p.classList.toggle("hidden", p.id !== `panel-${panelName}`);
+    });
+    if (panelName === "reinforce-list") renderWordStatusList("reinforce");
+    if (panelName === "mastered-list") renderWordStatusList("mastered");
+  }
+
+  function openModal(initialPanel = null) {
     modalBackdrop.classList.remove("hidden");
+    if (initialPanel) {
+      switchModalTab(initialPanel);
+    } else {
+      const activeTab = document.querySelector(".modal-tab.active");
+      const panelName = activeTab ? activeTab.dataset.panel : "reinforce-list";
+      if (panelName === "reinforce-list") renderWordStatusList("reinforce");
+      if (panelName === "mastered-list") renderWordStatusList("mastered");
+    }
   }
 
   function closeModal() {
@@ -519,7 +544,10 @@
     if (!currentWord) renderCard(pickRandomWord());
   }
 
-  document.getElementById("btnManage").addEventListener("click", openModal);
+  document.getElementById("btnManage").addEventListener("click", () => openModal());
+  document.getElementById("btnQuickList").addEventListener("click", () => {
+    openModal(mode === "mastered" ? "mastered-list" : "reinforce-list");
+  });
   document.getElementById("btnCloseModal").addEventListener("click", closeModal);
   modalBackdrop.addEventListener("click", (e) => {
     if (e.target === modalBackdrop) closeModal();
@@ -527,14 +555,116 @@
 
   document.querySelectorAll(".modal-tab").forEach((tab) => {
     tab.addEventListener("click", () => {
-      document.querySelectorAll(".modal-tab").forEach((t) => t.classList.remove("active"));
-      tab.classList.add("active");
-      const target = tab.dataset.panel;
-      document.querySelectorAll(".modal-panel").forEach((p) => {
-        p.classList.toggle("hidden", p.id !== `panel-${target}`);
-      });
+      switchModalTab(tab.dataset.panel);
     });
   });
+
+  // Reinforce & Mastered Word Lists with Search + Remove
+  const reinforceListSearch = document.getElementById("reinforceListSearch");
+  const reinforceListMeta = document.getElementById("reinforceListMeta");
+  const reinforceListContainer = document.getElementById("reinforceListContainer");
+  const masteredListSearch = document.getElementById("masteredListSearch");
+  const masteredListMeta = document.getElementById("masteredListMeta");
+  const masteredListContainer = document.getElementById("masteredListContainer");
+
+  function refreshCurrentCardStatusOnly() {
+    if (!currentWord) return;
+    const key = currentWord.w.toLowerCase();
+    statusPill.classList.remove("hidden", "mastered");
+    if (state.mastered[key]) {
+      statusPill.textContent = "✅ 已掌握";
+      statusPill.classList.add("mastered");
+    } else if (state.reinforce[key]) {
+      statusPill.textContent = "🔥 强化生词";
+    } else {
+      statusPill.classList.add("hidden");
+    }
+    btnMaster.querySelector(".btn-main").textContent = state.mastered[key] ? "↩ 移出已掌握" : "✅ 已掌握";
+  }
+
+  function renderWordStatusList(listType) {
+    const isReinforce = listType === "reinforce";
+    const searchEl = isReinforce ? reinforceListSearch : masteredListSearch;
+    const metaEl = isReinforce ? reinforceListMeta : masteredListMeta;
+    const containerEl = isReinforce ? reinforceListContainer : masteredListContainer;
+
+    const query = (searchEl.value || "").trim().toLowerCase();
+    const mapObj = isReinforce ? state.reinforce || {} : state.mastered || {};
+    const keys = Object.keys(mapObj).filter((k) => (isReinforce ? !state.mastered?.[k] : true));
+    // Sort most recently marked first
+    keys.sort((a, b) => (mapObj[b] || 0) - (mapObj[a] || 0));
+
+    const matched = [];
+    for (const k of keys) {
+      const item = globalVocabByKey.get(k) || { w: k, p: "", t: [{ pos: "", cn: "" }] };
+      const cnText = (item.t || []).map((x) => (x.pos ? `${x.pos}. ${x.cn}` : x.cn)).join("；");
+      if (!query || item.w.toLowerCase().includes(query) || cnText.toLowerCase().includes(query)) {
+        matched.push({ key: k, item, cnText });
+      }
+    }
+
+    const label = isReinforce ? "需加强" : "已掌握";
+    metaEl.textContent = query
+      ? `找到 ${matched.length} / ${keys.length} 个${label}单词`
+      : `共 ${keys.length} 个${label}单词`;
+
+    if (keys.length === 0) {
+      containerEl.innerHTML = `<p class="muted-tip">还没有${label}的单词。</p>`;
+      return;
+    }
+    if (matched.length === 0) {
+      containerEl.innerHTML = `<p class="muted-tip">没有找到包含 “${escapeHtml(searchEl.value)}” 的${label}单词。</p>`;
+      return;
+    }
+
+    containerEl.innerHTML = "";
+    const renderLimit = 100;
+    const slice = matched.slice(0, renderLimit);
+    for (const { key, item, cnText } of slice) {
+      const row = document.createElement("div");
+      row.className = "search-row";
+      row.innerHTML = `
+        <div style="min-width:0;flex:1;">
+          <div class="search-word-line">
+            <span class="search-word">${escapeHtml(item.w)}</span>
+            ${item.p ? `<span class="search-phonetic">/${escapeHtml(item.p)}/</span>` : ""}
+            <button class="word-speak-mini" type="button" title="发音">🔊</button>
+          </div>
+          <div class="search-trans">${escapeHtml(cnText || "暂无释义")}</div>
+        </div>
+        <div class="search-actions">
+          <button class="mini-btn remove-btn" type="button">移除</button>
+        </div>
+      `;
+      row.querySelector(".word-speak-mini").addEventListener("click", () => {
+        speakText(item.w);
+      });
+      row.querySelector(".remove-btn").addEventListener("click", () => {
+        if (isReinforce) {
+          delete state.reinforce[key];
+          showToast(`已从需加强移除：${item.w}`);
+        } else {
+          delete state.mastered[key];
+          showToast(`已从已掌握移除：${item.w}`);
+        }
+        saveState();
+        updateCounts();
+        refreshCurrentCardStatusOnly();
+        renderWordStatusList(listType);
+      });
+      containerEl.appendChild(row);
+    }
+
+    if (matched.length > renderLimit) {
+      const tip = document.createElement("p");
+      tip.className = "muted-tip";
+      tip.textContent = `仅展示前 ${renderLimit} 条，输入关键词可精准搜索其余 ${matched.length - renderLimit} 个单词。`;
+      containerEl.appendChild(tip);
+    }
+  }
+
+  reinforceListSearch.addEventListener("input", () => renderWordStatusList("reinforce"));
+  masteredListSearch.addEventListener("input", () => renderWordStatusList("mastered"));
 
   // Batch Import
   const importFileInput = document.getElementById("importFileInput");
@@ -906,6 +1036,7 @@
         .from("user_vocab_progress")
         .upsert(payload, { onConflict: "user_id" });
       if (error) throw error;
+      await upsertLeaderboard(true);
       lastSyncTime = new Date();
       updateSyncBadge("online", "已同步");
       if (!authModalBackdrop.classList.contains("hidden")) {
@@ -947,6 +1078,7 @@
         updateCounts();
         if (!currentWord) renderCard(pickRandomWord());
       }
+      await loadMyNickname();
       // Push merged state back to cloud
       isSyncing = false;
       await pushToCloud();
@@ -1090,6 +1222,181 @@
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && currentUser && sbClient) {
       syncWithCloud(true);
+    }
+  });
+
+  // =========================================================================
+  // Leaderboard (Today's Study Ranking + Public Nickname)
+  // =========================================================================
+  const leaderboardModalBackdrop = document.getElementById("leaderboardModalBackdrop");
+  const lbDateBadge = document.getElementById("lbDateBadge");
+  const lbLoggedInBox = document.getElementById("lbLoggedInBox");
+  const lbLoggedOutBox = document.getElementById("lbLoggedOutBox");
+  const lbNicknameInput = document.getElementById("lbNicknameInput");
+  const lbNickFeedback = document.getElementById("lbNickFeedback");
+  const lbListContainer = document.getElementById("lbListContainer");
+
+  function getEffectiveNickname() {
+    const saved = (state.nickname || "").trim();
+    if (saved) return saved.slice(0, 24);
+    if (currentUser && currentUser.id) {
+      return `同学_${currentUser.id.slice(0, 4)}`;
+    }
+    return "背词达人";
+  }
+
+  async function loadMyNickname() {
+    if (!sbClient || !currentUser) return;
+    try {
+      const { data } = await sbClient
+        .from("leaderboard_profiles")
+        .select("nickname")
+        .eq("user_id", currentUser.id)
+        .maybeSingle();
+      if (data && data.nickname && data.nickname.trim()) {
+        state.nickname = data.nickname.trim();
+        saveState(true);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  async function upsertLeaderboard(silent = true) {
+    if (!sbClient || !currentUser) return false;
+    const nick = getEffectiveNickname();
+    const today = getTodayStr();
+    const todayCnt = state.todayDate === today ? (state.todayCount || 0) : 0;
+    const masteredCnt = Object.keys(state.mastered || {}).length;
+    try {
+      const { error } = await sbClient
+        .from("leaderboard_profiles")
+        .upsert(
+          {
+            user_id: currentUser.id,
+            nickname: nick,
+            today_date: today,
+            today_count: todayCnt,
+            total_mastered: masteredCnt,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id" }
+        );
+      if (error) throw error;
+      return true;
+    } catch (e) {
+      console.warn("Leaderboard upsert failed:", e);
+      if (!silent) {
+        setFeedback(lbNickFeedback, `保存失败：${e.message || "请检查网络"}`, true);
+      }
+      return false;
+    }
+  }
+
+  async function fetchLeaderboard() {
+    const today = getTodayStr();
+    lbDateBadge.textContent = today;
+    if (!sbClient) {
+      lbListContainer.innerHTML = `<p class="muted-tip">云同步未连接，请检查网络后重试。</p>`;
+      return;
+    }
+    lbListContainer.innerHTML = `<p class="muted-tip">正在加载今日榜单...</p>`;
+    try {
+      const { data, error } = await sbClient
+        .from("leaderboard_profiles")
+        .select("user_id, nickname, today_count, total_mastered")
+        .eq("today_date", today)
+        .order("today_count", { ascending: false })
+        .order("updated_at", { ascending: true })
+        .limit(50);
+
+      if (error) throw error;
+
+      if (!data || data.length === 0) {
+        lbListContainer.innerHTML = `<p class="muted-tip">今天还没有人上榜，快去刷第一个词抢占榜首吧！</p>`;
+        return;
+      }
+
+      lbListContainer.innerHTML = "";
+      data.forEach((row, idx) => {
+        const isMe = Boolean(currentUser && row.user_id === currentUser.id);
+        const rank = idx + 1;
+        const rankIcon = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : `#${rank}`;
+        const el = document.createElement("div");
+        el.className = `lb-row${isMe ? " is-me" : ""}`;
+        el.innerHTML = `
+          <div class="lb-rank">${rankIcon}</div>
+          <div class="lb-user-info">
+            <div class="lb-nickname">
+              <span>${escapeHtml(row.nickname || "背词达人")}</span>
+              ${isMe ? `<span class="lb-me-tag">我</span>` : ""}
+            </div>
+            <div class="lb-sub">累计已掌握 ${row.total_mastered || 0} 词</div>
+          </div>
+          <div class="lb-score">今日 ${row.today_count || 0} 词</div>
+        `;
+        lbListContainer.appendChild(el);
+      });
+    } catch (e) {
+      console.warn("Fetch leaderboard failed:", e);
+      lbListContainer.innerHTML = `<p class="muted-tip">加载排行榜失败：${escapeHtml(e.message || "网络异常")}</p>`;
+    }
+  }
+
+  async function openLeaderboardModal() {
+    setFeedback(lbNickFeedback, "");
+    leaderboardModalBackdrop.classList.remove("hidden");
+    if (currentUser) {
+      lbLoggedInBox.classList.remove("hidden");
+      lbLoggedOutBox.classList.add("hidden");
+      lbNicknameInput.value = state.nickname || getEffectiveNickname();
+      await upsertLeaderboard(true);
+    } else {
+      lbLoggedInBox.classList.add("hidden");
+      lbLoggedOutBox.classList.remove("hidden");
+    }
+    await fetchLeaderboard();
+  }
+
+  function closeLeaderboardModal() {
+    leaderboardModalBackdrop.classList.add("hidden");
+  }
+
+  document.getElementById("btnLeaderboard").addEventListener("click", openLeaderboardModal);
+  document.getElementById("btnCloseLeaderboard").addEventListener("click", closeLeaderboardModal);
+  leaderboardModalBackdrop.addEventListener("click", (e) => {
+    if (e.target === leaderboardModalBackdrop) closeLeaderboardModal();
+  });
+
+  document.getElementById("btnLbGoLogin").addEventListener("click", () => {
+    closeLeaderboardModal();
+    openAuthModal();
+  });
+
+  document.getElementById("btnRefreshLeaderboard").addEventListener("click", async () => {
+    if (currentUser) await upsertLeaderboard(true);
+    await fetchLeaderboard();
+    showToast("🏆 排行榜已刷新");
+  });
+
+  document.getElementById("btnSaveNickname").addEventListener("click", async () => {
+    const nick = lbNicknameInput.value.trim();
+    if (!nick) {
+      setFeedback(lbNickFeedback, "昵称不能为空哦。", true);
+      return;
+    }
+    if (nick.length > 24) {
+      setFeedback(lbNickFeedback, "昵称最多 24 个字符。", true);
+      return;
+    }
+    state.nickname = nick;
+    saveState(true);
+    setFeedback(lbNickFeedback, "正在保存...");
+    const ok = await upsertLeaderboard(false);
+    if (ok) {
+      setFeedback(lbNickFeedback, "昵称已更新，所有人都能看到了！");
+      showToast(`已更新昵称：${nick}`);
+      await fetchLeaderboard();
     }
   });
 

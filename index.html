@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="theme-color" content="#f6f4ef" />
   <title>随记闪卡 · 随机背单词</title>
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=4" />
 </head>
 <body>
   <div class="app-shell">
@@ -31,7 +31,11 @@
           <span class="sync-dot" id="syncDot"></span>
           <span id="accountBtnText">云同步</span>
         </button>
-        <button class="icon-btn" id="btnManage" title="词库管理 / 导入导出">
+        <button class="icon-btn" id="btnLeaderboard" title="今日背词排行榜">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          <span>排行</span>
+        </button>
+        <button class="icon-btn" id="btnManage" title="词库与单词列表管理">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
           <span>词库</span>
         </button>
@@ -55,8 +59,13 @@
           ✅ 已掌握 <span class="tab-count" id="countMastered">0</span>
         </button>
       </div>
-      <div class="session-stat">
-        今日已刷 <strong id="todayCount">0</strong> 词
+      <div class="session-stat-row">
+        <div class="session-stat">
+          今日已刷 <strong id="todayCount">0</strong> 词
+        </div>
+        <button class="quick-list-btn" id="btnQuickList" title="查看需加强和已掌握的单词列表">
+          📋 查看列表
+        </button>
       </div>
     </section>
 
@@ -155,15 +164,35 @@
       </div>
 
       <div class="modal-tabs">
-        <button class="modal-tab active" data-panel="import">导入生词</button>
-        <button class="modal-tab" data-panel="add">新增单个词</button>
-        <button class="modal-tab" data-panel="search">查找词库</button>
-        <button class="modal-tab" data-panel="backup">备份与导出</button>
+        <button class="modal-tab active" data-panel="reinforce-list">🔥 需加强</button>
+        <button class="modal-tab" data-panel="mastered-list">✅ 已掌握</button>
+        <button class="modal-tab" data-panel="search">搜全部</button>
+        <button class="modal-tab" data-panel="import">导入</button>
+        <button class="modal-tab" data-panel="add">新增</button>
+        <button class="modal-tab" data-panel="backup">备份</button>
       </div>
 
       <div class="modal-body">
+        <!-- Panel 0A: Reinforce Word List -->
+        <div class="modal-panel" id="panel-reinforce-list">
+          <div class="list-toolbar">
+            <input type="text" id="reinforceListSearch" class="search-input" placeholder="搜索需加强的单词（英文或中文）..." />
+            <div class="list-meta" id="reinforceListMeta">共 0 个需加强单词</div>
+          </div>
+          <div class="search-results" id="reinforceListContainer"></div>
+        </div>
+
+        <!-- Panel 0B: Mastered Word List -->
+        <div class="modal-panel hidden" id="panel-mastered-list">
+          <div class="list-toolbar">
+            <input type="text" id="masteredListSearch" class="search-input" placeholder="搜索已掌握的单词（英文或中文）..." />
+            <div class="list-meta" id="masteredListMeta">共 0 个已掌握单词</div>
+          </div>
+          <div class="search-results" id="masteredListContainer"></div>
+        </div>
+
         <!-- Panel 1: Batch Import -->
-        <div class="modal-panel" id="panel-import">
+        <div class="modal-panel hidden" id="panel-import">
           <p class="panel-desc">
             粘贴你的生词列表（每行一个，或用逗号/空格分隔），或上传 <code>.txt</code> 文件。
             词库中已有的考研词会<strong>自动标记为「🔥 需要强化」</strong>，方便你只刷自己的生词！
@@ -319,6 +348,48 @@
     </div>
   </div>
 
+  <!-- Leaderboard Modal -->
+  <div class="modal-backdrop hidden" id="leaderboardModalBackdrop">
+    <div class="modal leaderboard-modal" role="dialog" aria-modal="true" aria-labelledby="leaderboardModalTitle">
+      <div class="modal-header">
+        <div class="lb-title-wrap">
+          <h3 id="leaderboardModalTitle">🏆 今日背词排行榜</h3>
+          <span class="lb-date-badge" id="lbDateBadge"></span>
+        </div>
+        <button class="close-btn" id="btnCloseLeaderboard" aria-label="关闭">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Nickname Editor (Logged in) -->
+        <div class="lb-profile-box hidden" id="lbLoggedInBox">
+          <label class="lb-nick-label" for="lbNicknameInput">我的榜单昵称（所有用户可见）</label>
+          <div class="lb-nick-row">
+            <input type="text" id="lbNicknameInput" maxlength="24" placeholder="输入你的昵称（最多 24 字）" />
+            <button class="btn primary" id="btnSaveNickname">保存昵称</button>
+          </div>
+          <p class="feedback-msg" id="lbNickFeedback"></p>
+        </div>
+
+        <!-- Login Prompt (Logged out) -->
+        <div class="lb-login-prompt hidden" id="lbLoggedOutBox">
+          <span>登录后即可设置昵称并上榜参与今日排名</span>
+          <button class="btn primary small-btn" id="btnLbGoLogin">去登录</button>
+        </div>
+
+        <!-- Leaderboard Header -->
+        <div class="lb-list-header">
+          <span class="lb-list-title">今日实时榜单</span>
+          <button class="mini-btn" id="btnRefreshLeaderboard">🔄 刷新</button>
+        </div>
+
+        <!-- Leaderboard Rows -->
+        <div class="lb-list" id="lbListContainer">
+          <p class="muted-tip">正在加载排行榜...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div class="toast hidden" id="toast"></div>
 
@@ -327,6 +398,6 @@
   <script src="config.js"></script>
   <script src="vocab-data.js"></script>
   <script src="vocab-daily.js"></script>
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

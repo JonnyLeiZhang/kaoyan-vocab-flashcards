@@ -208,14 +208,39 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.session-stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .session-stat {
   font-size: 0.84rem;
   color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .session-stat strong {
   color: var(--text);
   font-variant-numeric: tabular-nums;
+}
+
+.quick-list-btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.quick-list-btn:hover {
+  color: var(--text);
+  border-color: var(--text-muted);
 }
 
 /* Flashcard Stage */
@@ -601,19 +626,27 @@ kbd {
 
 .modal-tabs {
   display: flex;
-  gap: 6px;
-  padding: 10px 22px 0;
+  gap: 4px;
+  padding: 10px 18px 0;
   border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.modal-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .modal-tab {
   border: none;
   background: transparent;
   color: var(--text-muted);
-  padding: 8px 12px 10px;
-  font-size: 0.88rem;
+  padding: 8px 10px 10px;
+  font-size: 0.85rem;
   font-weight: 500;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
   border-bottom: 2px solid transparent;
 }
 
@@ -865,6 +898,211 @@ input[type="password"]:focus {
   border-color: rgba(21, 128, 61, 0.4);
 }
 
+.mini-btn.remove-btn {
+  background: rgba(220, 38, 38, 0.08);
+  color: var(--danger);
+  border-color: rgba(220, 38, 38, 0.25);
+  white-space: nowrap;
+}
+
+.mini-btn.remove-btn:hover {
+  background: rgba(220, 38, 38, 0.16);
+}
+
+.list-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.list-meta {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.search-word-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.search-phonetic {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.word-speak-mini {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.85rem;
+  padding: 0 2px;
+}
+
+.word-speak-mini:hover {
+  color: var(--text);
+}
+
+/* Leaderboard Modal */
+.leaderboard-modal {
+  max-width: 500px;
+}
+
+.lb-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lb-date-badge {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.lb-profile-box {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+
+.lb-nick-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.lb-nick-row {
+  display: flex;
+  gap: 8px;
+}
+
+.lb-nick-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.lb-nick-row .btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.lb-login-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--accent-soft);
+  border: 1px solid rgba(217, 119, 6, 0.3);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-size: 0.84rem;
+  color: var(--text);
+}
+
+.small-btn {
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.lb-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.lb-list-title {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.lb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.lb-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+}
+
+.lb-row.is-me {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.lb-rank {
+  width: 30px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.lb-user-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.lb-nickname {
+  font-weight: 700;
+  font-size: 0.94rem;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-me-tag {
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: var(--accent);
+  color: #ffffff;
+  padding: 1px 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.lb-sub {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.lb-score {
+  font-weight: 800;
+  font-size: 0.98rem;
+  color: var(--accent);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Backup Cards */
 .backup-card {
   padding: 14px 16px;
@@ -931,14 +1169,22 @@ input[type="password"]:focus {
 
   .topbar-actions {
     width: 100%;
-    display: grid;
-    grid-template-columns: 1fr 1fr auto auto;
-    gap: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
 
-  .icon-btn {
-    padding: 8px 10px;
-    font-size: 0.82rem;
+  .topbar-actions .icon-btn {
+    flex: 1;
+    padding: 8px 6px;
+    font-size: 0.78rem;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .topbar-actions #btnTheme {
+    flex: 0 0 auto;
+    padding: 8px 9px;
   }
 
   .controls-bar {

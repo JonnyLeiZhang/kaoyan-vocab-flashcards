@@ -661,12 +661,7 @@ kbd {
   font-weight: 600;
 }
 
-.modal-html {
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-}
-
-body {
+.modal-body {
   padding: 20px 22px;
   overflow-y: auto;
 }
@@ -688,13 +683,6 @@ body {
 .file-name {
   font-size: 0.82rem;
   color: var(--text-muted);
-}
-
-textarea,
-select,
-input,
-.search-input {
-  font-size: 16px;
 }
 
 textarea,
@@ -1164,17 +1152,8 @@ input[type="password"]:focus {
 }
 
 @media (max-width: 640px) {
-  html {
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-}
-
-body {
+  body {
     touch-action: manipulation;
-  }
-
-  .deck-select {
-    font-size: 16px;
   }
 
   .app-shell {

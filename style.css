@@ -39,6 +39,11 @@
   padding: 0;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   background: var(--bg);
@@ -656,7 +661,12 @@ kbd {
   font-weight: 600;
 }
 
-.modal-body {
+.modal-html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
   padding: 20px 22px;
   overflow-y: auto;
 }
@@ -678,6 +688,13 @@ kbd {
 .file-name {
   font-size: 0.82rem;
   color: var(--text-muted);
+}
+
+textarea,
+select,
+input,
+.search-input {
+  font-size: 16px;
 }
 
 textarea,
@@ -1147,7 +1164,12 @@ input[type="password"]:focus {
 }
 
 @media (max-width: 640px) {
-  body {
+  html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
     touch-action: manipulation;
   }
 
